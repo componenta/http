@@ -62,10 +62,14 @@ final readonly class Origin implements \Stringable
                 return null;
             }
             $host = '[' . $canonical . ']';
-        } elseif (preg_match('/\A[A-Za-z0-9.-]+\z/D', $host) !== 1
-            || (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false
-                && filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false)) {
-            return null;
+        } elseif (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false) {
+            if (preg_match('/\A[A-Za-z0-9.-]+\z/D', $host) !== 1
+                || filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false
+                // A browser interprets a final numeric label as IPv4 syntax, not DNS.
+                // Accept only canonical dotted-decimal IPv4 (handled above).
+                || preg_match('/(?:\A|\.)(?:[0-9]+|0x[0-9a-f]*)\.?\z/D', $host) === 1) {
+                return null;
+            }
         }
 
         if ($port !== null && ($port < 1 || $port > 65535)) {

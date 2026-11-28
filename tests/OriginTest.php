@@ -85,4 +85,31 @@ final class OriginTest extends TestCase
             self::assertNull(Origin::fromUri($uri));
         }
     }
+
+    #[DataProvider('ambiguousNumericHosts')]
+    public function testRejectsNonCanonicalBrowserIpv4Hosts(string $host): void
+    {
+        self::assertNull(Origin::fromComponents('https', $host));
+        self::assertNull(Origin::fromSerialized('https://' . $host));
+        self::assertNull(Origin::fromUri('https://' . $host . '/account'));
+    }
+
+    public static function ambiguousNumericHosts(): iterable
+    {
+        foreach (['127.1', '0127.0.0.1', '2130706433', '0x7f000001', '127.0.0.1.',
+            'example.123', 'example.0x12', 'example.0x', 'example.09', '256.0.0.1',
+            '0', '0x'] as $host) {
+            yield [$host];
+        }
+    }
+
+    public function testAcceptsUnambiguousAsciiHosts(): void
+    {
+        foreach (['127.0.0.1', '0.0.0.0', '255.255.255.255', 'localhost',
+            'example.test.', '0x12.example', 'example.123a'] as $host) {
+            $origin = Origin::fromSerialized('https://' . $host);
+            self::assertNotNull($origin);
+            self::assertSame('https://' . $host, (string) $origin);
+        }
+    }
 }
