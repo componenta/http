@@ -16,20 +16,27 @@ use Throwable;
  */
 class MethodNotAllowedException extends HttpException
 {
+    /** @var list<string> */
+    public private(set) readonly array $allowedMethods;
+
     /**
      * @param list<string> $allowedMethods Allowed HTTP methods
      */
     public function __construct(
-        public private(set) readonly array $allowedMethods,
-        string                             $message = '',
-        ?Throwable                         $previous = null,
-    )
-    {
-        foreach ($this->allowedMethods as $method) {
+        array $allowedMethods,
+        string $message = '',
+        ?Throwable $previous = null,
+    ) {
+        $snapshot = [];
+        foreach ($allowedMethods as $method) {
             if (!is_string($method) || !HttpMethod::isValid($method)) {
                 throw new InvalidArgumentException('Allowed methods must be valid case-sensitive HTTP method tokens.');
             }
+
+            // Detach caller-owned reference slots before storing the validated list.
+            $snapshot[] = $method;
         }
+        $this->allowedMethods = $snapshot;
 
         parent::__construct($message, $previous);
 

@@ -50,6 +50,18 @@ final class HttpExceptionTest extends TestCase
         self::assertSame(['Allow' => ''], HttpExceptionFactory::fromStatusCode(405)->headers);
     }
 
+    public function testMethodNotAllowedDetachesCallerOwnedReferences(): void
+    {
+        $method = 'GET';
+        $other = 'get';
+        $exception = new MethodNotAllowedException([&$method, &$other]);
+        $method = 'POST';
+        $other = "invalid method";
+
+        self::assertSame(['GET', 'get'], $exception->allowedMethods);
+        self::assertSame(['Allow' => 'GET, get'], $exception->headers);
+    }
+
     #[DataProvider('invalidAllowedMethods')]
     public function testMethodNotAllowedRejectsInvalidTokens(mixed $method): void
     {
