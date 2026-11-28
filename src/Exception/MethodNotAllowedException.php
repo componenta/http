@@ -1,7 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Componenta\Http\Exception;
 
+use Componenta\Http\HttpMethod;
+use InvalidArgumentException;
 use Throwable;
 
 /**
@@ -21,6 +25,12 @@ class MethodNotAllowedException extends HttpException
         ?Throwable                         $previous = null,
     )
     {
+        foreach ($this->allowedMethods as $method) {
+            if (!is_string($method) || !HttpMethod::isValid($method)) {
+                throw new InvalidArgumentException('Allowed methods must be valid case-sensitive HTTP method tokens.');
+            }
+        }
+
         parent::__construct($message, $previous);
 
         $this->withHeader('Allow', implode(', ', $this->allowedMethods));

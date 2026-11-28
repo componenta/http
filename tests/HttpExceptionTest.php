@@ -9,6 +9,7 @@ use Componenta\Http\Exception\MethodNotAllowedException;
 use Componenta\Http\Exception\TooManyRequestsException;
 use Componenta\Http\Exception\UnauthorizedException;
 use Componenta\Http\Exception\UnprocessableEntityException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class HttpExceptionTest extends TestCase
@@ -40,5 +41,26 @@ final class HttpExceptionTest extends TestCase
     {
         self::assertTrue(HttpExceptionFactory::isClientError(HttpExceptionFactory::fromStatusCode(404)));
         self::assertTrue(HttpExceptionFactory::isServerError(HttpExceptionFactory::fromStatusCode(503)));
+    }
+
+    public function testMethodNotAllowedPreservesCaseAndAllowsEmptyList(): void
+    {
+        $exception = new MethodNotAllowedException(['GET', 'get', 'M-SEARCH']);
+        self::assertSame(['Allow' => 'GET, get, M-SEARCH'], $exception->headers);
+        self::assertSame(['Allow' => ''], HttpExceptionFactory::fromStatusCode(405)->headers);
+    }
+
+    #[DataProvider('invalidAllowedMethods')]
+    public function testMethodNotAllowedRejectsInvalidTokens(mixed $method): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new MethodNotAllowedException(['GET', $method]);
+    }
+
+    public static function invalidAllowedMethods(): iterable
+    {
+        foreach (['', ' GET', 'GET, POST', "GET\r\nX-Injected: yes", 123, null] as $method) {
+            yield [$method];
+        }
     }
 }
