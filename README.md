@@ -29,12 +29,12 @@ The package has no Composer dependencies.
 
 ## HTTP Method
 
-`HttpMethod` normalizes method names and exposes RFC-oriented properties for common routing and middleware decisions.
+`HttpMethod` validates case-sensitive HTTP method tokens according to RFC 9110.
 
 ```php
 use Componenta\Http\HttpMethod;
 
-$method = HttpMethod::from('post');
+$method = HttpMethod::from('POST');
 
 $method->value;        // POST
 $method->isSafe;       // false
@@ -53,7 +53,9 @@ HttpMethod::delete();
 HttpMethod::patch();
 ```
 
-Custom non-empty methods are allowed and normalized to uppercase. Use `HttpMethod::tryFrom()` when an empty value should return `null` instead of throwing.
+`isValid(string $method): bool` checks token syntax. `normalize(string $method): string` validates and returns the original spelling, or throws `InvalidArgumentException`. `from()` and the constructor throw on malformed tokens; `tryFrom()` returns `null`. Custom tokens retain their case: `get` and `GET` are distinct. Standard factories reuse immutable instances; arbitrary custom tokens are not cached. `isSafe` and `isIdempotent` classify the known methods; `isCacheable` represents a conservative GET/HEAD policy, not complete caching rules. `requiresBody` is deprecated: typical body usage is not a protocol requirement.
+
+**Migration from 1.x:** method names are no longer trimmed or uppercased. Normalize user-interface input explicitly before creating a method, if that is your application's intent.
 
 ## Header Constants
 

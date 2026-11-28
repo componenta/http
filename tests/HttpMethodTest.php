@@ -5,46 +5,76 @@ declare(strict_types=1);
 namespace Componenta\Http\Tests;
 
 use Componenta\Http\HttpMethod;
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class HttpMethodTest extends TestCase
 {
-    public function testNormalizesAndClassifiesStandardMethods(): void
+    public function testStandardMethodsAreClassifiedAndCached(): void
     {
-        $method = new HttpMethod(' get ');
-
-        self::assertSame('GET', $method->value);
+        $method = HttpMethod::from('GET');
+        self::assertSame(HttpMethod::get(), $method);
+        self::assertSame($method, HttpMethod::tryFrom('GET'));
         self::assertSame('GET', (string) $method);
         self::assertTrue($method->isSafe);
         self::assertTrue($method->isIdempotent);
         self::assertTrue($method->isCacheable);
-        self::assertFalse($method->requiresBody);
         self::assertTrue($method->isStandard);
         self::assertFalse($method->isCustom);
+        self::assertFalse($method->requiresBody);
+        self::assertFalse(HttpMethod::post()->isSafe);
+        self::assertFalse(HttpMethod::post()->isIdempotent);
+        self::assertTrue(HttpMethod::put()->isIdempotent);
+        self::assertTrue(HttpMethod::post()->requiresBody);
+        self::assertSame(HttpMethod::standardValues(), array_map(strval(...), HttpMethod::all()));
     }
 
-    public function testClassifiesBodyMethods(): void
+    public function testCaseAndExtensionTokensArePreserved(): void
     {
-        $method = HttpMethod::post();
-
+        $method = HttpMethod::from('get');
+        self::assertSame('get', $method->value);
+        self::assertTrue($method->isCustom);
         self::assertFalse($method->isSafe);
         self::assertFalse($method->isIdempotent);
         self::assertFalse($method->isCacheable);
-        self::assertTrue($method->requiresBody);
+        self::assertFalse($method->equals('GET'));
+        self::assertTrue($method->equals(new HttpMethod('get')));
+        self::assertTrue(HttpMethod::isValid("A!#$%&'*+-.^_\x60|~0z"));
+        self::assertSame('M-SEARCH', HttpMethod::normalize('M-SEARCH'));
+        self::assertNotSame(HttpMethod::from('Custom'), HttpMethod::from('Custom'));
     }
 
-    public function testSupportsCustomMethods(): void
+    #[DataProvider('invalidTokens')]
+    public function testInvalidTokens(string $token): void
     {
-        $method = HttpMethod::from('purge');
-
-        self::assertSame('PURGE', $method->value);
-        self::assertFalse($method->isStandard);
-        self::assertTrue($method->isCustom);
-        self::assertTrue($method->equals('PURGE'));
+        self::assertFalse(HttpMethod::isValid($token));
+        self::assertNull(HttpMethod::tryFrom($token));
+        self::assertFalse(HttpMethod::isSafe($token));
+        self::assertFalse(HttpMethod::get()->equals($token));
+        $this->expectException(InvalidArgumentException::class);
+        new HttpMethod($token);
     }
 
-    public function testTryFromReturnsNullForEmptyMethod(): void
+    public static function invalidTokens(): iterable
     {
-        self::assertNull(HttpMethod::tryFrom('   '));
+        foreach (['', ' ', ' GET', 'GET ', "GET\r\n", "GE\0T", "GE\tT", 'GET/POST', 'a:b', 'a,b', 'é', "\x7f"] as $token) {
+            yield [$token];
+        }
+    }
+
+    public function testAllSingleByteTokensMatchRfcGrammar(): void
+    {
+        for ($i = 0; $i < 256; ++$i) {
+            $token = chr($i);
+            $expected = preg_match('/\A[!#$%&\x27*+.^_\x60|~0-9A-Za-z-]\z/D', $token) === 1;
+            self::assertSame($expected, HttpMethod::isValid($token));
+        }
+    }
+
+    public function testNormalizeRejectsInsteadOfRepairingInvalidToken(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        HttpMethod::normalize(' GET ');
     }
 }
