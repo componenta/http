@@ -59,7 +59,7 @@ HttpMethod::patch();
 
 ## Origin
 
-`Origin` represents a single HTTP(S) origin or the serialized opaque marker `null`. Scheme and host are lowercased, IPv6 is canonicalized and default ports are omitted. It is a dependency-free, strict ASCII parser, not a general URL or IDNA parser. Noncanonical numeric hosts (such as `127.1`, octal or hexadecimal IPv4, or a final numeric DNS label) are rejected to avoid disagreement with browser URL parsing.
+`Origin` represents a single HTTP(S) origin or the serialized opaque marker `null`. Scheme and host are lowercased, IPv6 is serialized in WHATWG URL host format (including IPv4-mapped addresses), independently of the platform's native text formatter, and default ports are omitted. It is a dependency-free, strict ASCII parser, not a general URL or IDNA parser. Noncanonical numeric hosts (such as `127.1`, octal or hexadecimal IPv4, or a final numeric DNS label) are rejected to avoid disagreement with browser URL parsing.
 
 | API | Meaning |
 |---|---|

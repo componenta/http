@@ -32,6 +32,13 @@ final class OriginTest extends TestCase
         yield ['http://127.0.0.1:8080', 'http://127.0.0.1:8080', 'http', '127.0.0.1:8080'];
         yield ['https://[2001:0DB8:0:0:0:0:0:1]:443', 'https://[2001:db8::1]', 'https', '[2001:db8::1]'];
         yield ['http://[::1]:8080', 'http://[::1]:8080', 'http', '[::1]:8080'];
+        yield 'mapped IPv4' => ['https://[::ffff:192.0.2.1]', 'https://[::ffff:c000:201]', 'https', '[::ffff:c000:201]'];
+        yield 'compatible IPv4' => ['https://[::192.0.2.1]', 'https://[::c000:201]', 'https', '[::c000:201]'];
+        yield 'mapped hexadecimal' => ['http://[0:0:0:0:0:FFFF:C000:0201]:8080', 'http://[::ffff:c000:201]:8080', 'http', '[::ffff:c000:201]:8080'];
+        yield 'equal zero runs' => ['https://[1:0:0:2:0:0:3:4]', 'https://[1::2:0:0:3:4]', 'https', '[1::2:0:0:3:4]'];
+        yield 'single zero' => ['https://[1:2:3:0:5:6:7:8]', 'https://[1:2:3:0:5:6:7:8]', 'https', '[1:2:3:0:5:6:7:8]'];
+        yield 'trailing run' => ['https://[1:2:3:4:0:0:0:0]', 'https://[1:2:3:4::]', 'https', '[1:2:3:4::]'];
+        yield 'all zero' => ['https://[0:0:0:0:0:0:0:0]', 'https://[::]', 'https', '[::]'];
         yield ['https://xn--bcher-kva.example', 'https://xn--bcher-kva.example', 'https', 'xn--bcher-kva.example'];
     }
 

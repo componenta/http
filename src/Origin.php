@@ -57,11 +57,10 @@ final readonly class Origin implements \Stringable
                 return null;
             }
             $binary = inet_pton($address);
-            $canonical = $binary === false ? false : inet_ntop($binary);
-            if ($canonical === false) {
+            if ($binary === false) {
                 return null;
             }
-            $host = '[' . $canonical . ']';
+            $host = '[' . self::serializeIpv6($binary) . ']';
         } elseif (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false) {
             if (preg_match('/\A[A-Za-z0-9.-]+\z/D', $host) !== 1
                 || filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false
@@ -81,6 +80,36 @@ final readonly class Origin implements \Stringable
         }
 
         return new self($scheme . '://' . $host . ($port === null ? '' : ':' . $port), false);
+    }
+
+    /** Serialize a validated IPv6 address in the WHATWG URL host format. */
+    private static function serializeIpv6(string $binary): string
+    {
+        $pieces = [];
+        $bestStart = 0;
+        $bestLength = 1;
+        $runLength = 0;
+
+        foreach (str_split(bin2hex($binary), 4) as $index => $piece) {
+            $pieces[] = ltrim($piece, '0') ?: '0';
+            if ($piece === '0000') {
+                ++$runLength;
+                if ($runLength > $bestLength) {
+                    $bestStart = $index - $runLength + 1;
+                    $bestLength = $runLength;
+                }
+            } else {
+                $runLength = 0;
+            }
+        }
+
+        if ($bestLength === 1) {
+            return implode(':', $pieces);
+        }
+
+        return implode(':', array_slice($pieces, 0, $bestStart))
+            . '::'
+            . implode(':', array_slice($pieces, $bestStart + $bestLength));
     }
 
     /** Whether both values identify the same HTTP(S) origin. Opaque markers never match. */
