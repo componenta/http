@@ -39,8 +39,6 @@ $method = HttpMethod::from('POST');
 $method->value;        // POST
 $method->isSafe;       // false
 $method->isIdempotent; // false
-$method->isCacheable;  // false
-$method->requiresBody; // true
 ```
 
 Standard helpers are available for common methods:
@@ -53,9 +51,18 @@ HttpMethod::delete();
 HttpMethod::patch();
 ```
 
-`isValid(string $method): bool` checks token syntax. `normalize(string $method): string` validates and returns the original spelling, or throws `InvalidArgumentException`. `from()` and the constructor throw on malformed tokens; `tryFrom()` returns `null`. Custom tokens retain their case: `get` and `GET` are distinct. Standard factories reuse immutable instances; arbitrary custom tokens are not cached. `isSafe` and `isIdempotent` classify the known methods; `isCacheable` represents a conservative GET/HEAD policy, not complete caching rules. `requiresBody` is deprecated: typical body usage is not a protocol requirement.
+| API | Meaning |
+|---|---|
+| `isValid(string $method): bool` | Check token syntax without altering the input. |
+| `assertValid(string $method): void` | Throw `InvalidArgumentException` for a malformed token. |
+| `from(string $method): HttpMethod` | Create a method, reusing known immutable instances; invalid input throws. |
+| `tryFrom(string $method): ?HttpMethod` | Return PHP `null` for malformed input. |
+| `isSafe`, `isIdempotent` | Classify known methods; unknown tokens conservatively return false. |
+| `isStandard`, `isCustom` | Distinguish the nine built-in methods from extension tokens. |
+| `standardValues()`, `all()` | Built-in method strings and objects, respectively. |
+| `equals(HttpMethod|string $other): bool` | Compare exact case-sensitive spelling. |
 
-**Migration from 1.x:** method names are no longer trimmed or uppercased. Normalize user-interface input explicitly before creating a method, if that is your application's intent.
+Custom tokens retain their case: `get` and `GET` are distinct. Arbitrary extension methods are not cached. Request content requirements and response cache eligibility depend on the consuming application or protocol policy, not the method value object.
 
 ## Origin
 

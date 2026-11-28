@@ -19,14 +19,11 @@ final class HttpMethodTest extends TestCase
         self::assertSame('GET', (string) $method);
         self::assertTrue($method->isSafe);
         self::assertTrue($method->isIdempotent);
-        self::assertTrue($method->isCacheable);
         self::assertTrue($method->isStandard);
         self::assertFalse($method->isCustom);
-        self::assertFalse($method->requiresBody);
         self::assertFalse(HttpMethod::post()->isSafe);
         self::assertFalse(HttpMethod::post()->isIdempotent);
         self::assertTrue(HttpMethod::put()->isIdempotent);
-        self::assertTrue(HttpMethod::post()->requiresBody);
         self::assertSame(HttpMethod::standardValues(), array_map(strval(...), HttpMethod::all()));
     }
 
@@ -37,11 +34,11 @@ final class HttpMethodTest extends TestCase
         self::assertTrue($method->isCustom);
         self::assertFalse($method->isSafe);
         self::assertFalse($method->isIdempotent);
-        self::assertFalse($method->isCacheable);
         self::assertFalse($method->equals('GET'));
         self::assertTrue($method->equals(new HttpMethod('get')));
         self::assertTrue(HttpMethod::isValid("A!#$%&'*+-.^_\x60|~0z"));
-        self::assertSame('M-SEARCH', HttpMethod::normalize('M-SEARCH'));
+        HttpMethod::assertValid('M-SEARCH');
+        self::assertSame('M-SEARCH', HttpMethod::from('M-SEARCH')->value);
         self::assertNotSame(HttpMethod::from('Custom'), HttpMethod::from('Custom'));
     }
 
@@ -72,10 +69,10 @@ final class HttpMethodTest extends TestCase
         }
     }
 
-    public function testNormalizeRejectsInsteadOfRepairingInvalidToken(): void
+    public function testAssertValidRejectsInsteadOfRepairingInvalidToken(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        HttpMethod::normalize(' GET ');
+        HttpMethod::assertValid(' GET ');
     }
 
     public function testSerializationReconstructsDerivedProperties(): void

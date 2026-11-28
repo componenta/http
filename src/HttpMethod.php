@@ -22,22 +22,14 @@ final readonly class HttpMethod implements \Stringable
     public bool $isSafe;
     public bool $isIdempotent;
 
-    /** Conservative default cache policy, not a guarantee of response cacheability. */
-    public bool $isCacheable;
-
-    /** @deprecated This is a heuristic, not an HTTP requirement. */
-    public bool $requiresBody;
-
     public bool $isStandard;
     public bool $isCustom;
 
     public function __construct(public string $value)
     {
-        self::normalize($value);
+        self::assertValid($value);
         $this->isSafe = self::isSafe($value);
         $this->isIdempotent = self::isIdempotent($value);
-        $this->isCacheable = self::isCacheable($value);
-        $this->requiresBody = self::requiresBody($value);
         $this->isStandard = self::isStandardMethod($value);
         $this->isCustom = !$this->isStandard;
     }
@@ -48,14 +40,12 @@ final readonly class HttpMethod implements \Stringable
             && strspn($method, "!#$%&'*+-.^_\x60|~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz") === strlen($method);
     }
 
-    /** Validate a method without changing its spelling. */
-    public static function normalize(string $method): string
+    /** @throws InvalidArgumentException If the token is malformed. */
+    public static function assertValid(string $method): void
     {
         if (!self::isValid($method)) {
             throw new InvalidArgumentException('Invalid HTTP method token.');
         }
-
-        return $method;
     }
 
     public static function from(string $method): self
@@ -146,21 +136,6 @@ final readonly class HttpMethod implements \Stringable
         return self::isSafe($method) || $method === self::PUT || $method === self::DELETE;
     }
 
-    /** Whether this method is cacheable by conservative default policy. */
-    public static function isCacheable(string $method): bool
-    {
-        return $method === self::GET || $method === self::HEAD;
-    }
-
-    /** @deprecated Typical body usage does not imply a required body. */
-    public static function requiresBody(string $method): bool
-    {
-        return match ($method) {
-            self::POST, self::PUT, self::PATCH => true,
-            default => false,
-        };
-    }
-
     public static function isStandardMethod(string $method): bool
     {
         return match ($method) {
@@ -198,12 +173,6 @@ final readonly class HttpMethod implements \Stringable
             self::get(), self::post(), self::put(), self::delete(), self::patch(),
             self::head(), self::options(), self::trace(), self::connect(),
         ];
-    }
-
-    /** @return list<string> */
-    public static function allValues(): array
-    {
-        return self::standardValues();
     }
 
     public function equals(self|string $other): bool
