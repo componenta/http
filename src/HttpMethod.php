@@ -19,21 +19,27 @@ final readonly class HttpMethod implements \Stringable
     public const string TRACE = 'TRACE';
     public const string CONNECT = 'CONNECT';
 
-    public bool $isSafe { get => self::isSafe($this->value); }
-    public bool $isIdempotent { get => self::isIdempotent($this->value); }
+    public bool $isSafe;
+    public bool $isIdempotent;
 
     /** Conservative default cache policy, not a guarantee of response cacheability. */
-    public bool $isCacheable { get => self::isCacheable($this->value); }
+    public bool $isCacheable;
 
     /** @deprecated This is a heuristic, not an HTTP requirement. */
-    public bool $requiresBody { get => self::requiresBody($this->value); }
+    public bool $requiresBody;
 
-    public bool $isStandard { get => self::isStandardMethod($this->value); }
-    public bool $isCustom { get => !$this->isStandard; }
+    public bool $isStandard;
+    public bool $isCustom;
 
     public function __construct(public string $value)
     {
         self::normalize($value);
+        $this->isSafe = self::isSafe($value);
+        $this->isIdempotent = self::isIdempotent($value);
+        $this->isCacheable = self::isCacheable($value);
+        $this->requiresBody = self::requiresBody($value);
+        $this->isStandard = self::isStandardMethod($value);
+        $this->isCustom = !$this->isStandard;
     }
 
     public static function isValid(string $method): bool
