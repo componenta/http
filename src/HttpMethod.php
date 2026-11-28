@@ -211,6 +211,22 @@ final readonly class HttpMethod implements \Stringable
         return $this->value === ($other instanceof self ? $other->value : $other);
     }
 
+    /** @return array{value: string} */
+    public function __serialize(): array
+    {
+        return ['value' => $this->value];
+    }
+
+    /** @param array<array-key, mixed> $data */
+    public function __unserialize(array $data): void
+    {
+        if (count($data) !== 1 || !is_string($data['value'] ?? null)) {
+            throw new InvalidArgumentException('Invalid serialized HTTP method.');
+        }
+
+        $this->__construct($data['value']);
+    }
+
     public function __toString(): string
     {
         return $this->value;

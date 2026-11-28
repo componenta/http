@@ -99,6 +99,26 @@ final readonly class Origin implements \Stringable
         return $this->opaque ? null : substr($this->value, strpos($this->value, '://') + 3);
     }
 
+    /** @return array{value: string} */
+    public function __serialize(): array
+    {
+        return ['value' => $this->value];
+    }
+
+    /** @param array<array-key, mixed> $data */
+    public function __unserialize(array $data): void
+    {
+        $origin = count($data) === 1 && is_string($data['value'] ?? null)
+            ? self::fromSerialized($data['value'])
+            : null;
+
+        if ($origin === null) {
+            throw new \InvalidArgumentException('Invalid serialized HTTP origin.');
+        }
+
+        $this->__construct($origin->value, $origin->opaque);
+    }
+
     public function __toString(): string
     {
         return $this->value;

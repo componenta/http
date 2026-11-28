@@ -77,4 +77,32 @@ final class HttpMethodTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         HttpMethod::normalize(' GET ');
     }
+
+    public function testSerializationReconstructsDerivedProperties(): void
+    {
+        foreach (['GET', 'get', 'PUT', 'm-Search'] as $value) {
+            $method = HttpMethod::from($value);
+            $restored = unserialize(serialize($method), ['allowed_classes' => [HttpMethod::class]]);
+            self::assertInstanceOf(HttpMethod::class, $restored);
+            self::assertEquals($method, $restored);
+        }
+    }
+
+    #[DataProvider('invalidSerializedMethods')]
+    public function testRejectsMalformedSerializedState(array $data): void
+    {
+        $class = HttpMethod::class;
+        $payload = sprintf('O:%d:"%s":%d:{%s}', strlen($class), $class, count($data),
+            implode('', array_map(static fn ($key, $value): string => serialize($key) . serialize($value), array_keys($data), $data)));
+        $this->expectException(InvalidArgumentException::class);
+        unserialize($payload, ['allowed_classes' => [$class]]);
+    }
+
+    public static function invalidSerializedMethods(): iterable
+    {
+        yield 'invalid token' => [['value' => "GET\n"]];
+        yield 'forged classification' => [['value' => 'POST', 'isSafe' => true]];
+        yield 'wrong type' => [['value' => 42]];
+        yield 'missing token' => [[]];
+    }
 }

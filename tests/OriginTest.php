@@ -112,4 +112,35 @@ final class OriginTest extends TestCase
             self::assertSame('https://' . $host, (string) $origin);
         }
     }
+
+    public function testSerializationPreservesCanonicalValueAndOpacity(): void
+    {
+        foreach (['https://example.test', 'https://[::1]:8443', 'null'] as $value) {
+            $origin = Origin::fromSerialized($value);
+            self::assertNotNull($origin);
+            $restored = unserialize(serialize($origin), ['allowed_classes' => [Origin::class]]);
+            self::assertInstanceOf(Origin::class, $restored);
+            self::assertSame($value, (string) $restored);
+            self::assertSame($origin->opaque, $restored->opaque);
+            self::assertSame(!$origin->opaque, $origin->equals($restored));
+        }
+    }
+
+    #[DataProvider('invalidSerializedStates')]
+    public function testRejectsMalformedSerializedState(array $data): void
+    {
+        $class = Origin::class;
+        $payload = sprintf('O:%d:"%s":%d:{%s}', strlen($class), $class, count($data),
+            implode('', array_map(static fn ($key, $value): string => serialize($key) . serialize($value), array_keys($data), $data)));
+        $this->expectException(\InvalidArgumentException::class);
+        unserialize($payload, ['allowed_classes' => [$class]]);
+    }
+
+    public static function invalidSerializedStates(): iterable
+    {
+        yield 'invalid value' => [['value' => 'https://user@example.test']];
+        yield 'forged opacity' => [['value' => 'null', 'opaque' => false]];
+        yield 'wrong type' => [['value' => false]];
+        yield 'missing origin' => [[]];
+    }
 }
