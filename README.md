@@ -57,6 +57,22 @@ HttpMethod::patch();
 
 **Migration from 1.x:** method names are no longer trimmed or uppercased. Normalize user-interface input explicitly before creating a method, if that is your application's intent.
 
+## Origin
+
+`Origin` represents a single HTTP(S) origin or the serialized opaque marker `null`. Scheme and host are lowercased, IPv6 is canonicalized and default ports are omitted. It is a dependency-free, strict ASCII parser, not a general URL or IDNA parser.
+
+| API | Meaning |
+|---|---|
+| `Origin::fromSerialized(string $value): ?Origin` | Parse a single serialized origin; invalid input returns PHP `null`. |
+| `Origin::fromUri(string $value): ?Origin` | Extract an origin from an absolute HTTP(S) URI; rejects userinfo, whitespace, controls and backslashes. |
+| `Origin::fromComponents(string $scheme, string $host, ?int $port = null): ?Origin` | Construct from URI components; IPv6 must be bracketed. |
+| `$origin->opaque` | Indicates the opaque marker; it does not establish trust. |
+| `scheme(): ?string`, `hostWithPort(): ?string` | Return canonical components, or PHP `null` for an opaque marker. |
+| `equals(Origin $other): bool` | Compare concrete origins; opaque markers never match, even themselves. |
+| `__toString(): string` | Canonical serialization. |
+
+Authorization, origin allowlists, wildcard behavior and trusted proxy handling remain the responsibility of consumers.
+
 ## Header Constants
 
 `Header` groups common HTTP header names as constants and includes helper lists for request, response, security, cache, and CORS headers.

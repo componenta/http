@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Componenta\Http\Tests;
+
+use Componenta\Http\Origin;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+final class OriginTest extends TestCase
+{
+    #[DataProvider('validOrigins')]
+    public function testCanonicalOrigin(string $input, string $expected, string $scheme, string $authority): void
+    {
+        $origin = Origin::fromSerialized($input);
+        self::assertNotNull($origin);
+        self::assertFalse($origin->opaque);
+        self::assertSame($expected, (string) $origin);
+        self::assertSame($scheme, $origin->scheme());
+        self::assertSame($authority, $origin->hostWithPort());
+        self::assertTrue($origin->equals(Origin::fromSerialized($expected)));
+        self::assertTrue($origin->equals(Origin::fromUri($expected . '/path?query=1#fragment')));
+    }
+
+    public static function validOrigins(): iterable
+    {
+        yield ['HTTPS://Example.COM:00443', 'https://example.com', 'https', 'example.com'];
+        yield ['http://example.com:80', 'http://example.com', 'http', 'example.com'];
+        yield ['https://example.com:80', 'https://example.com:80', 'https', 'example.com:80'];
+        yield ['http://example.com:65535', 'http://example.com:65535', 'http', 'example.com:65535'];
+        yield ['http://127.0.0.1:8080', 'http://127.0.0.1:8080', 'http', '127.0.0.1:8080'];
+        yield ['https://[2001:0DB8:0:0:0:0:0:1]:443', 'https://[2001:db8::1]', 'https', '[2001:db8::1]'];
+        yield ['http://[::1]:8080', 'http://[::1]:8080', 'http', '[::1]:8080'];
+        yield ['https://xn--bcher-kva.example', 'https://xn--bcher-kva.example', 'https', 'xn--bcher-kva.example'];
+    }
+
+    #[DataProvider('invalidOrigins')]
+    public function testMalformedSerializedOrigin(string $value): void
+    {
+        self::assertNull(Origin::fromSerialized($value));
+    }
+
+    public static function invalidOrigins(): iterable
+    {
+        foreach (['', 'NULL', ' null', 'null ', 'https://', 'https://example.com/', 'https://example.com?x=1',
+            'https://example.com#f', 'https://u:p@example.com', 'https://example.com:0',
+            'https://example.com:65536', 'https://example.com:+443', 'https://example.com:',
+            'https://example.com:443:443', 'https://exa mple.com', "https://example.com\n",
+            'https://example.com,https://other.example', 'https://example.com https://other.example',
+            'ftp://example.com', 'https://[::zzz]', 'https://[::1%25eth0]', 'https://::1',
+            'https://-bad.example', 'https://a..example', 'https://bücher.example'] as $value) {
+            yield [$value];
+        }
+    }
+
+    public function testOpaqueMarkersDoNotEstablishIdentity(): void
+    {
+        $opaque = Origin::fromSerialized('null');
+        self::assertNotNull($opaque);
+        self::assertTrue($opaque->opaque);
+        self::assertSame('null', (string) $opaque);
+        self::assertNull($opaque->scheme());
+        self::assertNull($opaque->hostWithPort());
+        self::assertFalse($opaque->equals($opaque));
+        self::assertFalse($opaque->equals(Origin::fromSerialized('null')));
+        self::assertNull(Origin::fromUri('null'));
+    }
+
+    public function testComponentsAndUriRespectOriginBoundaries(): void
+    {
+        $origin = Origin::fromComponents('HTTPS', 'EXAMPLE.COM', 443);
+        self::assertNotNull($origin);
+        self::assertSame('https://example.com', (string) $origin);
+        self::assertFalse($origin->equals(Origin::fromSerialized('http://example.com')));
+        self::assertFalse($origin->equals(Origin::fromSerialized('https://example.com:8443')));
+        self::assertFalse($origin->equals(Origin::fromSerialized('https://other.example')));
+        self::assertNull(Origin::fromComponents('https', '::1', 443));
+        self::assertNull(Origin::fromComponents('https', 'example.com', -1));
+        self::assertNull(Origin::fromComponents('https', 'example.com', 65536));
+        self::assertNull(Origin::fromComponents('ftp', 'example.com'));
+        foreach (['/relative', '//example.com/path', 'https://u@example.com/path',
+            'https://example.com/a b', "https://example.com/a\tb", 'https://example.com\\@other.example',
+            'https://example.com/path\\file', 'https://example.com:0/path'] as $uri) {
+            self::assertNull(Origin::fromUri($uri));
+        }
+    }
+}
