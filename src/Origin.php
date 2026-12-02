@@ -34,7 +34,7 @@ final readonly class Origin implements \Stringable
     public static function fromUri(string $value): ?self
     {
         if (str_contains($value, '\\')
-            || preg_match('/[\x00-\x20\x7f]/', $value) === 1
+            || preg_match('/[\x00-\x20\x7f]/', $value) !== 0
             || preg_match('~\A(https?://[^/?#]+)(?:[/?#].*)?\z~iD', $value, $parts) !== 1) {
             return null;
         }
@@ -66,7 +66,7 @@ final readonly class Origin implements \Stringable
                 || filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false
                 // A browser interprets a final numeric label as IPv4 syntax, not DNS.
                 // Accept only canonical dotted-decimal IPv4 (handled above).
-                || preg_match('/(?:\A|\.)(?:[0-9]+|0x[0-9a-f]*)\.?\z/D', $host) === 1) {
+                || preg_match('/(?:\A|\.)(?:[0-9]+|0x[0-9a-f]*)\.?\z/D', $host) !== 0) {
                 return null;
             }
         }

@@ -37,6 +37,31 @@ final class HttpExceptionTest extends TestCase
         self::assertSame(['WWW-Authenticate' => 'Basic realm="Admin"'], $auth->headers);
     }
 
+    public function testReplacesAHeaderRegardlessOfCase(): void
+    {
+        $cause = new \RuntimeException('Request quota exhausted.');
+        $exception = new TooManyRequestsException(retryAfter: 10, previous: $cause);
+        $exception->withHeader('X-Quota', 'available');
+        self::assertSame($exception, $exception->withHeader('retry-after', '30'));
+        self::assertSame(['Retry-After' => '30', 'X-Quota' => 'available'], $exception->headers);
+        $exception->withHeader('Retry-After', '60');
+        self::assertSame(['Retry-After' => '60', 'X-Quota' => 'available'], $exception->headers);
+        self::assertSame($cause, $exception->getPrevious());
+    }
+
+    public function testTakesOwnershipOfHeaderValues(): void
+    {
+        $value = 'first';
+        $exception = new TooManyRequestsException();
+        $exception->withHeader('X-Quota', [&$value, 'second']);
+        $value = 'changed by caller';
+        $snapshot = $exception->headers;
+        $snapshot['X-Quota'][0] = 'changed through snapshot';
+
+        self::assertSame('changed by caller', $value);
+        self::assertSame(['X-Quota' => ['first', 'second']], $exception->headers);
+    }
+
     public function testFactoryUsesStatusCodeProperty(): void
     {
         self::assertTrue(HttpExceptionFactory::isClientError(HttpExceptionFactory::fromStatusCode(404)));

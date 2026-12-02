@@ -40,12 +40,27 @@ abstract class HttpException extends \RuntimeException
     }
 
     /**
-     * Adds a header to include in response
+     * Sets a response field, preserving the spelling of its first registration.
      *
      * @return $this
      */
     public function withHeader(string $name, string|array $value): static
     {
+        if (is_array($value)) {
+            $snapshot = [];
+            foreach ($value as $key => $line) {
+                $snapshot[$key] = $line;
+            }
+            $value = $snapshot;
+        }
+
+        foreach ($this->responseHeaders as $storedName => $_) {
+            if (strcasecmp((string) $storedName, $name) === 0) {
+                $name = $storedName;
+                break;
+            }
+        }
+
         $this->responseHeaders[$name] = $value;
 
         return $this;
