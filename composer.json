@@ -18,10 +18,5 @@
     },
     "scripts": {
         "test": "@php vendor/bin/phpunit --bootstrap vendor/autoload.php tests"
-    },
-    "extra": {
-        "branch-alias": {
-            "dev-refactor/http-primitives-v2": "2.0.x-dev"
-        }
     }
 }
