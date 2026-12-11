@@ -16,6 +16,25 @@ final readonly class Origin implements \Stringable
         public bool $opaque,
     ) {}
 
+    /**
+     * Parse the single Origin value, falling back to Referer only when Origin
+     * is absent. A null array means the corresponding header is absent.
+     *
+     * @param array<array-key, string>|null $origin
+     * @param array<array-key, string>|null $referer
+     */
+    public static function fromRequestHeaders(?array $origin, ?array $referer): ?self
+    {
+        $values = $origin ?? $referer;
+        if ($values === null || count($values) !== 1) {
+            return null;
+        }
+
+        $value = array_values($values)[0];
+
+        return $origin === null ? self::fromUri($value) : self::fromSerialized($value);
+    }
+
     /** Parse an Origin field value, not a URI or a list of origins. */
     public static function fromSerialized(string $value): ?self
     {
