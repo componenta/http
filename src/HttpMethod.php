@@ -36,8 +36,7 @@ final readonly class HttpMethod implements \Stringable
 
     public static function isValid(string $method): bool
     {
-        return $method !== ''
-            && strspn($method, "!#$%&'*+-.^_\x60|~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz") === strlen($method);
+        return HttpToken::isValid($method);
     }
 
     /** @throws InvalidArgumentException If the token is malformed. */
