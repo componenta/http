@@ -95,6 +95,17 @@ Header::getSecurityHeaders();                   // list<string>
 
 The class is a static helper and is not meant to be instantiated.
 
+## Merging Vary headers
+
+`Vary::merge($lines, ...$fields)` returns a list of field names. It splits comma-separated lines, skips empty entries and keeps the order and spelling of the first occurrence of each name, ignoring case. A wildcard anywhere in the input yields `['*']`.
+
+```php
+use Componenta\Http\Vary;
+
+Vary::merge(['Accept, origin', 'ACCEPT'], 'Origin', 'Referer');
+// ['Accept', 'origin', 'Referer']
+```
+
 ## HTTP Exceptions
 
 All status-specific exceptions extend `Componenta\Http\Exception\HttpException`.
