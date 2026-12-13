@@ -22,14 +22,17 @@ final class HttpTokenTest extends TestCase
         self::assertSame(0, HttpToken::prefixLength('abc;def', 3));
         self::assertSame(0, HttpToken::prefixLength('abc', 3));
         self::assertSame(0, HttpToken::prefixLength(''));
+        self::assertFalse(HttpToken::isValid(''));
     }
 
-    public function testScansTheRfcTokenAlphabetAtANonzeroOffset(): void
+    public function testWholeTokensAndPrefixesAtAnOffsetFollowTheSameRfcGrammar(): void
     {
         for ($byte = 0; $byte < 256; ++$byte) {
             $character = chr($byte);
             $valid = preg_match('/\A[!#$%&\x27*+.^_\x60|~0-9A-Za-z-]\z/D', $character) === 1;
-            self::assertSame($valid ? 3 : 1, HttpToken::prefixLength(';a' . $character . 'z=', 1), "Byte $byte");
+            $token = 'a' . $character . 'z';
+            self::assertSame($valid, HttpToken::isValid($token), "Byte $byte");
+            self::assertSame($valid ? 3 : 1, HttpToken::prefixLength(';' . $token . '=', 1), "Byte $byte");
         }
     }
 

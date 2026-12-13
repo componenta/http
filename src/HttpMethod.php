@@ -36,7 +36,7 @@ final readonly class HttpMethod implements \Stringable
 
     public static function isValid(string $method): bool
     {
-        return HttpToken::isValid($method);
+        return self::isStandardMethod($method) || HttpToken::isValid($method);
     }
 
     /** @throws InvalidArgumentException If the token is malformed. */

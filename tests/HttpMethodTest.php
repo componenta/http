@@ -27,6 +27,15 @@ final class HttpMethodTest extends TestCase
         self::assertSame(HttpMethod::standardValues(), array_map(strval(...), HttpMethod::all()));
     }
 
+    public function testStandardMethodNamesMustMatchTheWholeToken(): void
+    {
+        foreach (HttpMethod::standardValues() as $method) {
+            self::assertTrue(HttpMethod::isValid($method), $method);
+            self::assertTrue(HttpMethod::from($method . '-X')->isCustom, $method);
+            self::assertNull(HttpMethod::tryFrom($method . "\0"), $method);
+        }
+    }
+
     public function testCaseAndExtensionTokensArePreserved(): void
     {
         $method = HttpMethod::from('get');

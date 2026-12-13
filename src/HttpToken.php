@@ -9,11 +9,13 @@ use InvalidArgumentException;
 /** Lexical scanner for HTTP tokens as defined in RFC 9110, section 5.6.2. */
 final class HttpToken
 {
+    private const string CHARACTERS = "!#$%&'*+-.^_\x60|~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+
     private function __construct() {}
 
     public static function isValid(string $value): bool
     {
-        return $value !== '' && self::prefixLength($value) === strlen($value);
+        return $value !== '' && strspn($value, self::CHARACTERS) === strlen($value);
     }
 
     /**
@@ -28,10 +30,6 @@ final class HttpToken
             throw new InvalidArgumentException('HTTP token offset is outside the string.');
         }
 
-        return strspn(
-            $value,
-            "!#$%&'*+-.^_\x60|~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
-            $offset,
-        );
+        return strspn($value, self::CHARACTERS, $offset);
     }
 }
