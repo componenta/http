@@ -20,7 +20,7 @@ class MethodNotAllowedException extends HttpException
     public private(set) readonly array $allowedMethods;
 
     /**
-     * @param list<string> $allowedMethods Allowed HTTP methods
+     * @param array<array-key, mixed> $allowedMethods Each entry must be an HTTP method token.
      */
     public function __construct(
         array $allowedMethods,

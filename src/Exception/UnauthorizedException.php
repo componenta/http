@@ -9,6 +9,8 @@ use Throwable;
  *
  * Authentication is required and has failed or not been provided.
  * Should include WWW-Authenticate header.
+ *
+ * @phpstan-consistent-constructor
  */
 class UnauthorizedException extends HttpException
 {
@@ -22,9 +24,10 @@ class UnauthorizedException extends HttpException
         parent::__construct($message, $previous);
 
         if ($this->scheme !== null) {
-            $value = $this->realm !== null
-                ? "{$this->scheme} realm=\"{$this->realm}\""
-                : $this->scheme;
+            $value = $this->scheme;
+            if ($this->realm !== null) {
+                $value .= ' realm="' . addcslashes($this->realm, '"\\') . '"';
+            }
 
             $this->withHeader('WWW-Authenticate', $value);
         }

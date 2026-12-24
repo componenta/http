@@ -84,6 +84,8 @@ Authorization, origin allowlists, wildcard behavior and trusted proxy handling r
 
 `Header` groups common HTTP header names as constants and includes helper lists for request, response, security, cache, and CORS headers.
 
+`isRequestHeader()` and `isResponseHeader()` match names case-insensitively. The lists retain their original spelling.
+
 ```php
 use Componenta\Http\Header;
 
@@ -122,7 +124,9 @@ throw new NotFoundException('Post not found');
 |---|---|
 | `$exception->statusCode` | HTTP status code. |
 | `$exception->headers` | Headers that an HTTP error response generator may copy to the response. |
-| `withHeader(string $name, string|array $value)` | Adds a response header and returns the same exception instance. |
+| `withHeader(string $name, string\|array $value)` | Sets a field case-insensitively and returns the same exception. Array values are copied as an ordered list of strings. |
+
+Non-string array entries, negative retry delays and negative resource sizes raise `InvalidArgumentException`. Zero is valid for both numeric fields. The Basic and Bearer helpers escape quotes and backslashes in the transmitted realm.
 
 Use `HttpExceptionFactory::fromStatusCode()` when the status code is known only at runtime.
 

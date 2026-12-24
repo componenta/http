@@ -9,6 +9,14 @@ use PHPUnit\Framework\TestCase;
 
 final class HeaderTest extends TestCase
 {
+    public function testClassifiesFieldNamesWithoutRegardToAsciiCase(): void
+    {
+        self::assertTrue(Header::isRequestHeader('authorization'));
+        self::assertTrue(Header::isResponseHeader('cOnTeNt-TyPe'));
+        self::assertFalse(Header::isRequestHeader('Set-Cookie'));
+        self::assertFalse(Header::isResponseHeader('Content-Type '));
+    }
+
     public function testClassifiesCommonHeaderGroups(): void
     {
         self::assertTrue(Header::isRequestHeader(Header::AUTHORIZATION));

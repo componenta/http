@@ -17,6 +17,10 @@ class RangeNotSatisfiableException extends HttpException
         ?Throwable                       $previous = null,
     )
     {
+        if ($totalSize < 0) {
+            throw new \InvalidArgumentException('Total size cannot be negative.');
+        }
+
         parent::__construct($message, $previous);
 
         $this->withHeader('Content-Range', "bytes */{$this->totalSize}");

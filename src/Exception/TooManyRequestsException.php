@@ -19,9 +19,7 @@ class TooManyRequestsException extends HttpException
     {
         parent::__construct($message, $previous);
 
-        if ($this->retryAfter !== null) {
-            $this->withHeader('Retry-After', (string) $this->retryAfter);
-        }
+        $this->setRetryAfter($this->retryAfter);
     }
 
     public int $statusCode {

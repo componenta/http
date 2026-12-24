@@ -8,6 +8,8 @@ use Throwable;
  * 503 Service Unavailable
  *
  * The server is currently unavailable (overloaded or down for maintenance).
+ *
+ * @phpstan-consistent-constructor
  */
 class ServiceUnavailableException extends HttpException
 {
@@ -19,9 +21,7 @@ class ServiceUnavailableException extends HttpException
     {
         parent::__construct($message, $previous);
 
-        if ($this->retryAfter !== null) {
-            $this->withHeader('Retry-After', (string) $this->retryAfter);
-        }
+        $this->setRetryAfter($this->retryAfter);
     }
 
     /**

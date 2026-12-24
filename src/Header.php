@@ -451,7 +451,10 @@ final class Header
      */
     public static function isRequestHeader(string $header): bool
     {
-        return in_array($header, self::getRequestHeaders(), true);
+        /** @var array<string, int> $fields */
+        static $fields = array_change_key_case(array_flip(self::getRequestHeaders()));
+
+        return isset($fields[strtolower($header)]);
     }
 
     /**
@@ -459,7 +462,10 @@ final class Header
      */
     public static function isResponseHeader(string $header): bool
     {
-        return in_array($header, self::getResponseHeaders(), true);
+        /** @var array<string, int> $fields */
+        static $fields = array_change_key_case(array_flip(self::getResponseHeaders()));
+
+        return isset($fields[strtolower($header)]);
     }
 
     /**

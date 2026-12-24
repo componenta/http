@@ -16,14 +16,14 @@ use Throwable;
  */
 abstract class HttpException extends \RuntimeException
 {
-    /** @var array<string, string|list<string>> */
+    /** @var array<array-key, string|list<string>> */
     private array $responseHeaders = [];
 
     abstract public int $statusCode { get; }
 
     abstract protected string $defaultMessage { get; }
 
-    /** @var array<string, string|list<string>> */
+    /** @var array<array-key, string|list<string>> */
     public array $headers {
         get => $this->responseHeaders;
     }
@@ -39,17 +39,33 @@ abstract class HttpException extends \RuntimeException
         );
     }
 
+    final protected function setRetryAfter(?int $seconds): void
+    {
+        if ($seconds === null) {
+            return;
+        }
+        if ($seconds < 0) {
+            throw new \InvalidArgumentException('Retry-After cannot be negative.');
+        }
+
+        $this->withHeader('Retry-After', (string) $seconds);
+    }
+
     /**
      * Sets a response field, preserving the spelling of its first registration.
      *
+     * @param string|array<array-key, mixed> $value
      * @return $this
      */
     public function withHeader(string $name, string|array $value): static
     {
         if (is_array($value)) {
             $snapshot = [];
-            foreach ($value as $key => $line) {
-                $snapshot[$key] = $line;
+            foreach ($value as $line) {
+                if (!is_string($line)) {
+                    throw new \InvalidArgumentException('HTTP header lines must be strings.');
+                }
+                $snapshot[] = $line;
             }
             $value = $snapshot;
         }

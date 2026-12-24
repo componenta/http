@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Componenta\Http\Tests;
 
+use Componenta\Http\Exception\ContentTooLargeException;
 use Componenta\Http\Exception\HttpExceptionFactory;
 use Componenta\Http\Exception\MethodNotAllowedException;
+use Componenta\Http\Exception\RangeNotSatisfiableException;
+use Componenta\Http\Exception\ServiceUnavailableException;
 use Componenta\Http\Exception\TooManyRequestsException;
 use Componenta\Http\Exception\UnauthorizedException;
 use Componenta\Http\Exception\UnprocessableEntityException;
@@ -14,6 +17,39 @@ use PHPUnit\Framework\TestCase;
 
 final class HttpExceptionTest extends TestCase
 {
+    public static function negativeProtocolNumbers(): iterable
+    {
+        yield '413 delay' => [static fn() => new ContentTooLargeException(retryAfter: -1)];
+        yield '429 delay' => [static fn() => new TooManyRequestsException(-1)];
+        yield '503 delay' => [static fn() => new ServiceUnavailableException(-1)];
+        yield '416 size' => [static fn() => new RangeNotSatisfiableException(-1)];
+    }
+
+    #[DataProvider('negativeProtocolNumbers')]
+    public function testRejectsNegativeProtocolNumbers(\Closure $create): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $create();
+    }
+
+    public function testChallengeRealmEscapesQuotesAndBackslashesWithoutChangingTheRealm(): void
+    {
+        $exception = UnauthorizedException::basic('Team "A" \\ B');
+
+        self::assertSame('Team "A" \\ B', $exception->realm);
+        self::assertSame('Basic realm="Team \\"A\\" \\\\ B"', $exception->headers['WWW-Authenticate']);
+    }
+
+    public function testStoresHeaderLinesAsAListOfStrings(): void
+    {
+        $exception = new TooManyRequestsException();
+        $exception->withHeader('X-Quota', ['primary' => 'first', 4 => 'second']);
+
+        self::assertSame(['first', 'second'], $exception->headers['X-Quota']);
+        $this->expectException(\InvalidArgumentException::class);
+        $exception->withHeader('X-Quota', ['valid', 7]);
+    }
+
     public function testExposesStatusCodeAndHeadersAsProperties(): void
     {
         $exception = new MethodNotAllowedException(['GET', 'POST']);
