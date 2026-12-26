@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 namespace Componenta\Http\Tests;
 
+use Componenta\Http\Exception\BadGatewayException;
+use Componenta\Http\Exception\ConflictException;
 use Componenta\Http\Exception\ContentTooLargeException;
+use Componenta\Http\Exception\GatewayTimeoutException;
+use Componenta\Http\Exception\GoneException;
+use Componenta\Http\Exception\HttpException;
 use Componenta\Http\Exception\HttpExceptionFactory;
 use Componenta\Http\Exception\MethodNotAllowedException;
+use Componenta\Http\Exception\NotFoundException;
 use Componenta\Http\Exception\RangeNotSatisfiableException;
 use Componenta\Http\Exception\ServiceUnavailableException;
 use Componenta\Http\Exception\TooManyRequestsException;
@@ -73,6 +79,19 @@ final class HttpExceptionTest extends TestCase
         self::assertSame(['WWW-Authenticate' => 'Basic realm="Admin"'], $auth->headers);
     }
 
+    public function testValidationErrorsKeepTheMessagesPresentAtConstruction(): void
+    {
+        $message = 'Invalid email';
+        $messages = [&$message, 'Missing domain'];
+        $exception = new UnprocessableEntityException(errors: ['email' => &$messages, 'age' => ['Out of range']]);
+
+        $message = 'New message';
+        $messages[] = 'Later message';
+
+        self::assertSame(['email' => ['Invalid email', 'Missing domain'], 'age' => ['Out of range']], $exception->errors);
+        self::assertSame(422, $exception->statusCode);
+    }
+
     public function testReplacesAHeaderRegardlessOfCase(): void
     {
         $cause = new \RuntimeException('Request quota exhausted.');
@@ -98,10 +117,41 @@ final class HttpExceptionTest extends TestCase
         self::assertSame(['X-Quota' => ['first', 'second']], $exception->headers);
     }
 
-    public function testFactoryUsesStatusCodeProperty(): void
+    public static function ordinaryFactoryMappings(): iterable
     {
-        self::assertTrue(HttpExceptionFactory::isClientError(HttpExceptionFactory::fromStatusCode(404)));
-        self::assertTrue(HttpExceptionFactory::isServerError(HttpExceptionFactory::fromStatusCode(503)));
+        yield [404, NotFoundException::class, 'Not Found'];
+        yield [405, MethodNotAllowedException::class, 'Method Not Allowed'];
+        yield [409, ConflictException::class, 'Conflict'];
+        yield [410, GoneException::class, 'Gone'];
+        yield [422, UnprocessableEntityException::class, 'Unprocessable Entity'];
+        yield [502, BadGatewayException::class, 'Bad Gateway'];
+        yield [503, ServiceUnavailableException::class, 'Service Unavailable'];
+        yield [504, GatewayTimeoutException::class, 'Gateway Timeout'];
+    }
+
+    /** @param class-string<HttpException> $expectedType */
+    #[DataProvider('ordinaryFactoryMappings')]
+    public function testFactoryMapsTheExactStatusAndException(int $status, string $expectedType, string $defaultMessage): void
+    {
+        $default = HttpExceptionFactory::fromStatusCode($status);
+        $custom = HttpExceptionFactory::fromStatusCode($status, 'Custom application message');
+
+        self::assertSame($expectedType, $default::class);
+        self::assertSame($status, $default->statusCode);
+        self::assertSame($status, $default->getCode());
+        self::assertSame($defaultMessage, $default->getMessage());
+        self::assertSame($status < 500, HttpExceptionFactory::isClientError($default));
+        self::assertSame($status >= 500, HttpExceptionFactory::isServerError($default));
+        self::assertSame($expectedType, $custom::class);
+        self::assertSame($status, $custom->getCode());
+        self::assertSame('Custom application message', $custom->getMessage());
+    }
+
+    public function testFactoryRejectsASuccessStatus(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Unknown HTTP error status code: 200');
+        HttpExceptionFactory::fromStatusCode(200);
     }
 
     public function testMethodNotAllowedPreservesCaseAndAllowsEmptyList(): void

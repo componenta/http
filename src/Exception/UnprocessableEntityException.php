@@ -12,15 +12,27 @@ use Throwable;
  */
 class UnprocessableEntityException extends HttpException
 {
+    /** @var array<string, list<string>> */
+    public private(set) readonly array $errors;
+
     /**
      * @param array<string, list<string>> $errors Validation errors by field
      */
     public function __construct(
-        public private(set) readonly array $errors = [],
-        string                             $message = '',
-        ?Throwable                         $previous = null,
+        array      $errors = [],
+        string     $message = '',
+        ?Throwable $previous = null,
     )
     {
+        $snapshot = [];
+        foreach ($errors as $field => $messages) {
+            $owned = [];
+            foreach ($messages as $key => $value) {
+                $owned[$key] = $value;
+            }
+            $snapshot[$field] = $owned;
+        }
+        $this->errors = $snapshot;
         parent::__construct($message, $previous);
     }
 
